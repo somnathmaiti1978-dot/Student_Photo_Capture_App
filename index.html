@@ -169,7 +169,7 @@
     const size = Number($('pageSize').value);
     try {
       const data = await apiGet({action:'list', page:page, pageSize:size, search:$('search').value,
-        classFilter:$('classFilter').value, sectionFilter:$('sectionFilter').value, sortBy:'name', sortDir:'asc'});
+        classFilter:$('classFilter').value, sectionFilter:$('sectionFilter').value, sortBy:'m_usl', sortDir:'asc'});
       renderStudents(data);
     } catch (err) {
       tbody.innerHTML = '<tr><td colspan="6">Error: ' + escapeHtml(err.message || err) + '</td></tr>';
