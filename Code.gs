@@ -116,7 +116,10 @@ function getStudents_(page, pageSize, search, classFilter, sectionFilter, sortBy
       rollno:String(row[idx.rollno] || ''),
       className:String(row[idx.className] || ''),
       section:String(row[idx.section] || ''),
-      hasPhoto:!!photoFileId,
+      photo:String(idx.photo >= 0 ? row[idx.photo] : '').trim(),
+      // The name color is based on the sheet's photo field, not just Drive file existence.
+      hasPhoto:String(idx.photo >= 0 ? row[idx.photo] : '').trim() !== '',
+      // Used separately to verify that the uploaded Drive file is the new replacement.
       photoFileId:photoFileId
     };
   });
