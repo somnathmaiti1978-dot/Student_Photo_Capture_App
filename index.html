@@ -16,7 +16,7 @@
     .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{padding:13px 14px;border-top:1px solid #edf0f4;text-align:left}
     th{background:#f8fafc;color:#53657b;font-size:12px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
     tr:hover td{background:#fbfdff}.radio{accent-color:var(--blue);width:18px;height:18px;cursor:pointer}.status{font-size:12px;border-radius:20px;padding:4px 8px;background:#edf7f0;color:#24723a}
-    .missing{background:#fff5e7;color:#9a5a08}.pagination{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+    .missing{background:#fff5e7;color:#9a5a08}.student-name.has-photo{color:#16803b;font-weight:700}.student-name.no-photo{color:#c62828;font-weight:400}.pagination{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:13px}
     .pages{display:flex;gap:5px}.pages button{padding:7px 10px;background:#f0f4f8;color:#28445f}.pages button.active{background:var(--blue);color:#fff}
     .overlay{display:none;position:fixed;inset:0;background:#07182acc;z-index:10;align-items:center;justify-content:center;padding:16px}.overlay.show{display:flex}
     .modal{background:#fff;border-radius:16px;width:min(900px,100%);max-height:95vh;overflow:auto;box-shadow:0 20px 70px #0005}
@@ -182,8 +182,9 @@
     if (!data.students.length) { tbody.innerHTML = '<tr><td colspan="6">No matching students found.</td></tr>'; }
     data.students.forEach(s => {
       const tr = document.createElement('tr');
+      tr.dataset.studentId = String(s.id);
       tr.innerHTML = `<td><input class="radio" type="radio" name="student" aria-label="Select ${escapeHtml(s.name)}"></td>
-        <td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.rollno)}</td><td>${escapeHtml(s.className)}</td><td>${escapeHtml(s.section)}</td>
+        <td class="student-name ${s.hasPhoto ? 'has-photo' : 'no-photo'}">${escapeHtml(s.name)}</td><td>${escapeHtml(s.rollno)}</td><td>${escapeHtml(s.className)}</td><td>${escapeHtml(s.section)}</td>
         <td><span class="status ${s.hasPhoto ? '' : 'missing'}">${s.hasPhoto ? 'Photo saved' : 'Pending'}</span></td>`;
       tr.querySelector('input').addEventListener('change', () => openCapture(s));
       tbody.appendChild(tr);
@@ -191,6 +192,22 @@
     $('count').textContent = data.total ? `Showing ${(data.page-1)*data.pageSize+1}–${Math.min(data.page*data.pageSize,data.total)} of ${data.total}` : '0 students';
     renderPages();
   }
+  function updateStudentRowPhotoStatus(studentId, hasPhoto) {
+    const row = Array.from($('studentRows').querySelectorAll('tr'))
+      .find(tr => tr.dataset.studentId === String(studentId));
+    if (!row) return;
+    const nameCell = row.querySelector('.student-name');
+    if (nameCell) {
+      nameCell.classList.toggle('has-photo', !!hasPhoto);
+      nameCell.classList.toggle('no-photo', !hasPhoto);
+    }
+    const badge = row.querySelector('.status');
+    if (badge) {
+      badge.textContent = hasPhoto ? 'Photo saved' : 'Pending';
+      badge.classList.toggle('missing', !hasPhoto);
+    }
+  }
+
   function renderPages() {
     const el = $('pages'); el.innerHTML = '';
     const add = (label, page, active=false, disabled=false) => {
@@ -481,10 +498,15 @@
       const data = await apiGet({action:'list',page:1,pageSize:100,search:selectedStudent.id,classFilter:'',sectionFilter:'',sortBy:'id',sortDir:'asc'});
       const found = data.students.find(s => String(s.id) === String(selectedStudent.id));
       if (found && found.hasPhoto && found.photoFileId && found.photoFileId !== initialPhotoFileId) {
-        uploadPending=false;
+        const savedStudentId = String(selectedStudent.id);
+        uploadPending = false;
         initialPhotoFileId = found.photoFileId;
-        showMessage(`Saved successfully as ${selectedStudent.id}.png (600 × 750 pixels, 300 DPI).`,'ok');
-        $('save').disabled=false;
+
+        // Update the visible row immediately, then close the camera dialog.
+        updateStudentRowPhotoStatus(savedStudentId, true);
+        closeModal();
+
+        // Reload the current page from Sheets so the display reflects the saved photo field.
         loadStudents(currentPage);
         return;
       }
