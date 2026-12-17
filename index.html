@@ -43,7 +43,7 @@
 <div class="wrap">
   <div class="top">
     <div><h1>Student Photo Capture</h1><div class="sub">Select a student, capture a photograph and save it to Google Drive.</div></div>
-    <div class="sub">600 Ã— 750 px Â· PNG Â· 300 DPI</div>
+    <div class="sub">600 × 750 px · PNG · 300 DPI</div>
   </div>
   <section class="panel">
     <div class="toolbar">
@@ -57,23 +57,23 @@
       <button class="secondary" id="refresh" style="display:none">Refresh</button>
     </div>
     <div class="table-wrap" id="tableWrap" style="display:none">
-      <table><thead><tr><th>Select</th><th>Student Name</th><th>Roll No.</th><th>Class</th><th>Section</th><th>Photo</th></tr></thead><tbody id="studentRows"><tr><td colspan="6">Loading studentsâ€¦</td></tr></tbody></table>
+      <table><thead><tr><th>Select</th><th>Student Name</th><th>Roll No.</th><th>Class</th><th>Section</th><th>Photo</th></tr></thead><tbody id="studentRows"><tr><td colspan="6">Loading students…</td></tr></tbody></table>
     </div>
-    <div class="pagination" id="pagination" style="display:none"><span id="count">Loadingâ€¦</span><div class="pages" id="pages"></div></div>
+    <div class="pagination" id="pagination" style="display:none"><span id="count">Loading…</span><div class="pages" id="pages"></div></div>
     <div id="filterPrompt" style="padding:18px 16px;color:#65758b;font-size:14px">Connect to Google Sheets, then select both Class and Section to display students.</div>
   </section>
-  <div class="foot">Photographs are saved in the Google Drive folder â€œCAPTUREâ€ using the student's ID as the filename. Camera access works from the published GitHub Pages HTTPS site in Chrome. Do not open the GitHub repository code page as the camera app.</div>
+  <div class="foot">Photographs are saved in the Google Drive folder “CAPTURE” using the student's ID as the filename. Camera access works from the published GitHub Pages HTTPS site in Chrome. Do not open the GitHub repository code page as the camera app.</div>
 </div>
 
 <div class="overlay" id="overlay" role="dialog" aria-modal="true">
   <div class="modal">
-    <div class="modal-head"><div><h2>Capture Student Photograph</h2><div class="sub" id="studentLine"></div></div><button class="close" id="closeModal" aria-label="Close">âœ•</button></div>
+    <div class="modal-head"><div><h2>Capture Student Photograph</h2><div class="sub" id="studentLine"></div></div><button class="close" id="closeModal" aria-label="Close">✕</button></div>
     <div class="modal-body">
       <div>
         <div class="field" style="margin-bottom:10px">
           <label for="cameraSelect">SELECT CAMERA</label>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-            <select id="cameraSelect" style="flex:1;min-width:180px"><option value="">Detecting camerasâ€¦</option></select>
+            <select id="cameraSelect" style="flex:1;min-width:180px"><option value="">Detecting cameras…</option></select>
             <button class="secondary" id="refreshCameras" type="button">Refresh cameras</button>
           </div>
         </div>
@@ -93,7 +93,7 @@
       </div>
       <div class="side">
         <div class="info" id="studentInfo"></div>
-        <div><h3>Photo preview</h3><div class="hint">Final output: 600 Ã— 750 pixels, PNG, 300 DPI.</div></div>
+        <div><h3>Photo preview</h3><div class="hint">Final output: 600 × 750 pixels, PNG, 300 DPI.</div></div>
         <canvas id="canvas" width="600" height="750" class="preview"></canvas>
         <div class="controls">
           <button class="secondary" id="retake" disabled>Retake</button>
@@ -164,7 +164,7 @@
     }
     showStudentTable(true);
     currentPage = page;
-    const tbody = $('studentRows'); tbody.innerHTML = '<tr><td colspan="6">Loading studentsâ€¦</td></tr>';
+    const tbody = $('studentRows'); tbody.innerHTML = '<tr><td colspan="6">Loading students…</td></tr>';
     const size = Number($('pageSize').value);
     try {
       const data = await apiGet({action:'list', page:page, pageSize:size, search:$('search').value,
@@ -187,7 +187,7 @@
       tr.querySelector('input').addEventListener('change', () => openCapture(s));
       tbody.appendChild(tr);
     });
-    $('count').textContent = data.total ? `Showing ${(data.page-1)*data.pageSize+1}â€“${Math.min(data.page*data.pageSize,data.total)} of ${data.total}` : '0 students';
+    $('count').textContent = data.total ? `Showing ${(data.page-1)*data.pageSize+1}–${Math.min(data.page*data.pageSize,data.total)} of ${data.total}` : '0 students';
     renderPages();
   }
   function renderPages() {
@@ -196,10 +196,10 @@
       const b = document.createElement('button'); b.textContent = label; b.className = active ? 'active' : '';
       b.disabled = disabled; b.addEventListener('click', () => loadStudents(page)); el.appendChild(b);
     };
-    add('â€¹', Math.max(1,currentPage-1), false, currentPage===1);
+    add('‹', Math.max(1,currentPage-1), false, currentPage===1);
     const start = Math.max(1, currentPage-2), end = Math.min(totalPages, start+4);
     for(let p=start;p<=end;p++) add(String(p),p,p===currentPage);
-    add('â€º', Math.min(totalPages,currentPage+1), false, currentPage===totalPages);
+    add('›', Math.min(totalPages,currentPage+1), false, currentPage===totalPages);
   }
   function escapeHtml(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
@@ -241,8 +241,8 @@
 
   async function openCapture(student) {
     selectedStudent = student; initialPhotoFileId = student.photoFileId || ''; captured = false; clearMessage();
-    $('studentLine').textContent = `${student.name} Â· ID ${student.id}`;
-    $('studentInfo').innerHTML = `<b>${escapeHtml(student.name)}</b><br>ID: ${escapeHtml(student.id)}<br>Roll No.: ${escapeHtml(student.rollno)}<br>Class: ${escapeHtml(student.className)} Â· Section: ${escapeHtml(student.section)}`;
+    $('studentLine').textContent = `${student.name} · ID ${student.id}`;
+    $('studentInfo').innerHTML = `<b>${escapeHtml(student.name)}</b><br>ID: ${escapeHtml(student.id)}<br>Roll No.: ${escapeHtml(student.rollno)}<br>Class: ${escapeHtml(student.className)} · Section: ${escapeHtml(student.section)}`;
     $('canvas').getContext('2d').clearRect(0,0,600,750);
     crop = {x:0.20, y:0.12, w:0.60, h:0.76}; renderCropBox();
     $('save').disabled = $('retake').disabled = true;
@@ -252,7 +252,7 @@
   function explainCameraError(error) {
     const name = error && error.name ? error.name : '';
     if (name === 'NotAllowedError' || name === 'PermissionDeniedError')
-      return 'Chrome or Windows denied camera permission. In the address bar, open Site settings â†’ Camera â†’ Allow, then reload this GitHub Pages site. Also check Windows Settings â†’ Privacy & security â†’ Camera.';
+      return 'Chrome or Windows denied camera permission. In the address bar, open Site settings → Camera → Allow, then reload this GitHub Pages site. Also check Windows Settings → Privacy & security → Camera.';
     if (name === 'NotFoundError' || name === 'DevicesNotFoundError')
       return 'No camera was found. Check the USB connection or the phone camera availability.';
     if (name === 'NotReadableError' || name === 'TrackStartError')
@@ -436,7 +436,7 @@
     let cfg;
     try { cfg = apiConfig(); } catch (e) { showMessage(e.message,'error'); return; }
     $('save').disabled=true; uploadPending=true;
-    showMessage('Uploading photograph to Google Driveâ€¦ Please wait.','ok');
+    showMessage('Uploading photograph to Google Drive… Please wait.','ok');
     $('uploadForm').action = cfg.url;
     $('postToken').value = cfg.token;
     $('postStudentId').value = selectedStudent.id;
@@ -455,7 +455,7 @@
       if (found && found.hasPhoto && found.photoFileId && found.photoFileId !== initialPhotoFileId) {
         uploadPending=false;
         initialPhotoFileId = found.photoFileId;
-        showMessage(`Saved successfully as ${selectedStudent.id}.png (600 Ã— 750 pixels, 300 DPI).`,'ok');
+        showMessage(`Saved successfully as ${selectedStudent.id}.png (600 × 750 pixels, 300 DPI).`,'ok');
         $('save').disabled=false;
         loadStudents(currentPage);
         return;
