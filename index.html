@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Photo Capture</title>
+  <style>
+    :root{--blue:#1769aa;--blue2:#0d4f87;--bg:#f4f7fb;--line:#dce3ec;--ink:#172536;--muted:#65758b}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);font:15px/1.45 Arial,sans-serif;color:var(--ink)}
+    .wrap{max-width:1180px;margin:28px auto;padding:0 18px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px}
+    h1{font-size:25px;margin:0 0 4px}.sub{color:var(--muted);font-size:13px}.panel{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 5px 22px #243b5310}
+    .toolbar{display:flex;gap:12px;align-items:end;padding:16px;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:6px}.field label{font-size:12px;color:var(--muted);font-weight:700}
+    input,select,button{font:inherit}input[type=search],select{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fff;min-height:41px}
+    input[type=search]{width:min(420px,75vw)}button{border:0;border-radius:8px;padding:10px 15px;cursor:pointer;font-weight:700}
+    .primary{background:var(--blue);color:#fff}.primary:hover{background:var(--blue2)}.secondary{background:#eaf1f8;color:#174b78}.danger{background:#fff0f0;color:#a32d2d}
+    .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{padding:13px 14px;border-top:1px solid #edf0f4;text-align:left}
+    th{background:#f8fafc;color:#53657b;font-size:12px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+    tr:hover td{background:#fbfdff}.radio{accent-color:var(--blue);width:18px;height:18px;cursor:pointer}.status{font-size:12px;border-radius:20px;padding:4px 8px;background:#edf7f0;color:#24723a}
+    .missing{background:#fff5e7;color:#9a5a08}.pagination{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+    .pages{display:flex;gap:5px}.pages button{padding:7px 10px;background:#f0f4f8;color:#28445f}.pages button.active{background:var(--blue);color:#fff}
+    .overlay{display:none;position:fixed;inset:0;background:#07182acc;z-index:10;align-items:center;justify-content:center;padding:16px}.overlay.show{display:flex}
+    .modal{background:#fff;border-radius:16px;width:min(900px,100%);max-height:95vh;overflow:auto;box-shadow:0 20px 70px #0005}
+    .modal-head{padding:17px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .modal-head h2{font-size:19px;margin:0}.close{background:#eef2f6;color:#334}
+    .modal-body{padding:18px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(250px,.7fr);gap:20px}
+    .video-box{background:#101820;border-radius:12px;overflow:hidden;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;position:relative}
+    video{width:100%;height:100%;object-fit:cover;transform:none}video.mirrored{transform:scaleX(-1)}
+    .crop-box{position:absolute;left:20%;top:12%;width:60%;height:76%;border:2px solid #fff;box-shadow:0 0 0 9999px #0007;cursor:move;touch-action:none;min-width:35px;min-height:35px}
+    .crop-box:after{content:"CROP AREA";position:absolute;left:50%;top:-25px;transform:translateX(-50%);font-size:10px;letter-spacing:.08em;color:#fff;background:#0009;padding:3px 6px;border-radius:4px;white-space:nowrap}
+    .crop-handle{position:absolute;width:16px;height:16px;background:#fff;border:2px solid var(--blue);border-radius:3px;touch-action:none}
+    .crop-handle.nw{left:-8px;top:-8px;cursor:nwse-resize}.crop-handle.ne{right:-8px;top:-8px;cursor:nesw-resize}
+    .crop-handle.sw{left:-8px;bottom:-8px;cursor:nesw-resize}.crop-handle.se{right:-8px;bottom:-8px;cursor:nwse-resize}
+    .crop-help{font-size:12px;color:var(--muted);margin-top:8px}
+    .preview{width:180px;height:240px;object-fit:cover;border:1px solid var(--line);border-radius:8px;background:#f2f4f6}
+    .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.info{background:#f7f9fc;border:1px solid var(--line);padding:12px;border-radius:10px;font-size:13px}
+    .side{display:flex;flex-direction:column;gap:12px}.side h3{margin:0;font-size:15px}.hint{font-size:12px;color:var(--muted)}
+    .message{padding:10px 12px;border-radius:8px;font-size:13px;display:none}.message.show{display:block}.message.error{background:#fff0f0;color:#a32d2d}.message.ok{background:#edf8f0;color:#216b35}
+    .loading{opacity:.6;pointer-events:none}.foot{font-size:12px;color:var(--muted);text-align:center;margin:16px}
+    @media(max-width:720px){.wrap{margin:18px auto;padding:0 10px}.top{align-items:flex-start;flex-direction:column}h1{font-size:21px}.modal-body{grid-template-columns:1fr}.preview{width:150px;height:200px}.toolbar{align-items:stretch}.toolbar .field{flex:1}.toolbar button{align-self:end}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><h1>Student Photo Capture</h1><div class="sub">Select a student, capture a photograph and save it to Google Drive.</div></div>
+    <div class="sub">600 × 750 px · PNG · 300 DPI</div>
+  </div>
+  <section class="panel">
+    <div class="toolbar">
+      <div class="field" style="flex:1"><label for="apiUrl">APPS SCRIPT WEB APP URL</label><input id="apiUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" style="min-width:280px;width:100%"></div>
+      <div class="field"><label for="apiToken">PRIVATE ACCESS TOKEN</label><input id="apiToken" type="password" placeholder="Paste token from Apps Script setup log" style="min-width:220px"></div>
+      <button class="secondary" id="connect">Connect</button>
+      <div class="field" style="flex:1"><label for="search">SEARCH STUDENTS</label><input id="search" type="search" placeholder="Name, ID, roll number, class or section"></div>
+      <div class="field"><label for="pageSize">ROWS PER PAGE</label><select id="pageSize"><option>10</option><option>20</option><option>30</option><option>50</option><option>100</option></select></div>
+      <button class="secondary" id="refresh">Refresh</button>
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Select</th><th>Student Name</th><th>Roll No.</th><th>Class</th><th>Section</th><th>Photo</th></tr></thead><tbody id="studentRows"><tr><td colspan="6">Loading students…</td></tr></tbody></table>
+    </div>
+    <div class="pagination"><span id="count">Loading…</span><div class="pages" id="pages"></div></div>
+  </section>
+  <div class="foot">Photographs are saved in the Google Drive folder “CAPTURE” using the student's ID as the filename. The camera page must be hosted on HTTPS (for example, GitHub Pages).</div>
+</div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-head"><div><h2>Capture Student Photograph</h2><div class="sub" id="studentLine"></div></div><button class="close" id="closeModal" aria-label="Close">✕</button></div>
+    <div class="modal-body">
+      <div>
+        <div class="field" style="margin-bottom:10px">
+          <label for="cameraSelect">SELECT CAMERA</label>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <select id="cameraSelect" style="flex:1;min-width:180px"><option value="">Detecting cameras…</option></select>
+            <button class="secondary" id="refreshCameras" type="button">Refresh cameras</button>
+          </div>
+        </div>
+        <div class="video-box" id="videoBox"><video id="video" autoplay playsinline muted></video>
+          <div class="crop-box" id="cropBox" aria-label="Adjustable crop selection">
+            <span class="crop-handle nw" data-handle="nw"></span><span class="crop-handle ne" data-handle="ne"></span>
+            <span class="crop-handle sw" data-handle="sw"></span><span class="crop-handle se" data-handle="se"></span>
+          </div>
+        </div>
+        <div class="crop-help">Drag inside the rectangle to move it. Drag any corner handle to resize the crop area.</div>
+        <div class="controls">
+          <button class="primary" id="capture">Capture Photo</button>
+          <button class="secondary" id="switchCamera">Switch Camera</button>
+          <button class="secondary" id="restartCamera">Restart Camera</button>
+        </div>
+        <div class="hint" style="margin-top:8px">On mobile, allow camera permission and use the rear camera when available. Position the face inside the guide.</div>
+      </div>
+      <div class="side">
+        <div class="info" id="studentInfo"></div>
+        <div><h3>Photo preview</h3><div class="hint">Final output: 600 × 750 pixels, PNG, 300 DPI.</div></div>
+        <canvas id="canvas" width="600" height="750" class="preview"></canvas>
+        <div class="controls">
+          <button class="secondary" id="retake" disabled>Retake</button>
+          <button class="primary" id="save" disabled>Save to Drive</button>
+        </div>
+        <div id="modalMessage" class="message"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<iframe name="uploadFrame" id="uploadFrame" title="Upload response" style="display:none"></iframe>
+<form id="uploadForm" method="post" target="uploadFrame" style="display:none">
+  <input type="hidden" name="token" id="postToken">
+  <input type="hidden" name="studentId" id="postStudentId">
+  <input type="hidden" name="dataUrl" id="postDataUrl">
+</form>
+
+<script>
+  const $ = id => document.getElementById(id);
+  let currentPage = 1, totalPages = 1, searchTimer = null, selectedStudent = null;
+  let stream = null, captured = false, cameraDevices = [], selectedCameraId = '';
+  // Desktop webcams usually work best mirrored for natural operator positioning.
+  // Set this to false if you prefer the unmirrored camera view.
+  const mirrorPreview = true;
+  let crop = {x:0.20, y:0.12, w:0.60, h:0.76};
+  let cropPointer = null;
+  let uploadPending = false;
+  let uploadVerifyTimer = null;
+
+  function apiConfig() {
+    const url = $('apiUrl').value.trim();
+    const token = $('apiToken').value.trim();
+    if (!url || !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(?:\?.*)?$/.test(url)) {
+      throw new Error('Enter the deployed Apps Script Web App URL ending in /exec.');
+    }
+    if (!token) throw new Error('Enter the private access token generated by setup().');
+    return {url:url, token:token};
+  }
+  function apiGet(params) {
+    return new Promise((resolve,reject) => {
+      let cfg;
+      try { cfg = apiConfig(); } catch (e) { reject(e); return; }
+      const callbackName = 'studentPhotoJsonp_' + Date.now() + '_' + Math.floor(Math.random()*100000);
+      const query = new URLSearchParams({...params, token:cfg.token, callback:callbackName}).toString();
+      const script = document.createElement('script');
+      let finished = false;
+      const cleanup = () => { if (script.parentNode) script.parentNode.removeChild(script); delete window[callbackName]; clearTimeout(timer); };
+      const timer = setTimeout(() => { if (!finished) { finished=true; cleanup(); reject(new Error('The Apps Script API did not respond. Check the Web App URL, deployment access and internet connection.')); } }, 20000);
+      window[callbackName] = data => { if (finished) return; finished=true; cleanup(); if (data && data.ok) resolve(data); else reject(new Error((data && data.error) || 'Apps Script API request failed.')); };
+      script.onerror = () => { if (!finished) { finished=true; cleanup(); reject(new Error('Could not reach Apps Script. Check the Web App URL and deployment.')); } };
+      script.src = cfg.url + (cfg.url.includes('?') ? '&' : '?') + query;
+      document.head.appendChild(script);
+    });
+  }
+
+  function showMessage(text, type) {
+    const el = $('modalMessage'); el.textContent = text; el.className = 'message show ' + type;
+  }
+  function clearMessage(){ $('modalMessage').className = 'message'; }
+  async function loadStudents(page=1) {
+    currentPage = page;
+    const tbody = $('studentRows'); tbody.innerHTML = '<tr><td colspan="6">Loading students…</td></tr>';
+    const size = Number($('pageSize').value);
+    try {
+      const data = await apiGet({action:'list', page:page, pageSize:size, search:$('search').value, sortBy:'name', sortDir:'asc'});
+      renderStudents(data);
+    } catch (err) {
+      tbody.innerHTML = '<tr><td colspan="6">Error: ' + escapeHtml(err.message || err) + '</td></tr>';
+      $('count').textContent = 'Connection required';
+    }
+  }
+  function renderStudents(data) {
+    currentPage = data.page; totalPages = data.pages;
+    const tbody = $('studentRows'); tbody.innerHTML = '';
+    if (!data.students.length) { tbody.innerHTML = '<tr><td colspan="6">No matching students found.</td></tr>'; }
+    data.students.forEach(s => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td><input class="radio" type="radio" name="student" aria-label="Select ${escapeHtml(s.name)}"></td>
+        <td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.rollno)}</td><td>${escapeHtml(s.className)}</td><td>${escapeHtml(s.section)}</td>
+        <td><span class="status ${s.hasPhoto ? '' : 'missing'}">${s.hasPhoto ? 'Photo saved' : 'Pending'}</span></td>`;
+      tr.querySelector('input').addEventListener('change', () => openCapture(s));
+      tbody.appendChild(tr);
+    });
+    $('count').textContent = data.total ? `Showing ${(data.page-1)*data.pageSize+1}–${Math.min(data.page*data.pageSize,data.total)} of ${data.total}` : '0 students';
+    renderPages();
+  }
+  function renderPages() {
+    const el = $('pages'); el.innerHTML = '';
+    const add = (label, page, active=false, disabled=false) => {
+      const b = document.createElement('button'); b.textContent = label; b.className = active ? 'active' : '';
+      b.disabled = disabled; b.addEventListener('click', () => loadStudents(page)); el.appendChild(b);
+    };
+    add('‹', Math.max(1,currentPage-1), false, currentPage===1);
+    const start = Math.max(1, currentPage-2), end = Math.min(totalPages, start+4);
+    for(let p=start;p<=end;p++) add(String(p),p,p===currentPage);
+    add('›', Math.min(totalPages,currentPage+1), false, currentPage===totalPages);
+  }
+  function escapeHtml(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  async function openCapture(student) {
+    selectedStudent = student; captured = false; clearMessage();
+    $('studentLine').textContent = `${student.name} · ID ${student.id}`;
+    $('studentInfo').innerHTML = `<b>${escapeHtml(student.name)}</b><br>ID: ${escapeHtml(student.id)}<br>Roll No.: ${escapeHtml(student.rollno)}<br>Class: ${escapeHtml(student.className)} · Section: ${escapeHtml(student.section)}`;
+    $('canvas').getContext('2d').clearRect(0,0,600,750);
+    crop = {x:0.20, y:0.12, w:0.60, h:0.76}; renderCropBox();
+    $('save').disabled = $('retake').disabled = true;
+    $('overlay').classList.add('show');
+    await startCamera();
+  }
+  async function startCamera() {
+    stopCamera();
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('Camera API is unavailable. Open the deployed web app over HTTPS.');
+      }
+
+      // Request permission first so browsers reveal camera labels and device IDs.
+      const permissionStream = await navigator.mediaDevices.getUserMedia({video:true, audio:false});
+      permissionStream.getTracks().forEach(track => track.stop());
+
+      await detectCameras();
+      await openSelectedCamera();
+      clearMessage();
+    } catch (e) {
+      console.error('Camera startup error:', e);
+      showMessage('Camera could not be started: ' + (e.message || e) + ' Check browser permission and close other apps using the webcam.', 'error');
+    }
+  }
+
+  async function detectCameras() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+      throw new Error('This browser cannot list camera devices. Please use an updated Chrome or Edge browser.');
+    }
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    cameraDevices = devices.filter(device => device.kind === 'videoinput');
+    const select = $('cameraSelect');
+    const previousId = selectedCameraId || select.value;
+    select.innerHTML = '';
+
+    if (!cameraDevices.length) {
+      select.appendChild(new Option('No camera detected', ''));
+      selectedCameraId = '';
+      throw new Error('No webcam was detected. Check the USB connection and Windows camera settings.');
+    }
+
+    cameraDevices.forEach((camera, index) => {
+      const label = camera.label && camera.label.trim() ? camera.label : 'Camera ' + (index + 1);
+      select.appendChild(new Option(label, camera.deviceId));
+    });
+
+    const stillAvailable = cameraDevices.some(camera => camera.deviceId === previousId);
+    selectedCameraId = stillAvailable ? previousId : cameraDevices[0].deviceId;
+    select.value = selectedCameraId;
+  }
+
+  async function openSelectedCamera() {
+    stopCamera();
+    const select = $('cameraSelect');
+    selectedCameraId = select.value || selectedCameraId;
+    if (!selectedCameraId) throw new Error('Please select a camera.');
+
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        deviceId: {exact: selectedCameraId},
+        width: {ideal: 1920},
+        height: {ideal: 1080}
+      },
+      audio: false
+    });
+
+    const video = $('video');
+    video.srcObject = stream;
+    video.classList.toggle('mirrored', mirrorPreview);
+    await video.play();
+    renderCropBox();
+    captured = false;
+    $('save').disabled = true;
+    $('retake').disabled = true;
+  }
+
+  async function refreshCameraList() {
+    try {
+      await detectCameras();
+      await openSelectedCamera();
+      clearMessage();
+    } catch (e) {
+      console.error(e);
+      showMessage('Unable to refresh cameras: ' + (e.message || e), 'error');
+    }
+  }
+
+  function stopCamera() {
+    if (stream) {
+      stream.getTracks().forEach(track => track.stop());
+      stream = null;
+    }
+    $('video').srcObject = null;
+  }
+  function closeModal(){stopCamera();$('overlay').classList.remove('show');selectedStudent=null;}
+  function renderCropBox() {
+    const box = $('cropBox');
+    if (!box) return;
+    box.style.left = (crop.x * 100) + '%';
+    box.style.top = (crop.y * 100) + '%';
+    box.style.width = (crop.w * 100) + '%';
+    box.style.height = (crop.h * 100) + '%';
+  }
+  function setupCropInteraction() {
+    const box = $('cropBox'), frame = $('videoBox');
+    box.addEventListener('pointerdown', e => {
+      if (e.target.classList.contains('crop-handle')) return;
+      e.preventDefault(); box.setPointerCapture(e.pointerId);
+      cropPointer = {id:e.pointerId, mode:'move', startX:e.clientX, startY:e.clientY, initial:{...crop}};
+    });
+    box.querySelectorAll('.crop-handle').forEach(handle => handle.addEventListener('pointerdown', e => {
+      e.preventDefault(); e.stopPropagation(); handle.setPointerCapture(e.pointerId);
+      cropPointer = {id:e.pointerId, mode:handle.dataset.handle, startX:e.clientX, startY:e.clientY, initial:{...crop}};
+    }));
+    const move = e => {
+      if (!cropPointer || cropPointer.id !== e.pointerId) return;
+      const r = frame.getBoundingClientRect(), dx=(e.clientX-cropPointer.startX)/r.width, dy=(e.clientY-cropPointer.startY)/r.height;
+      const a=cropPointer.initial, min=0.06;
+      if(cropPointer.mode==='move'){
+        crop.x=Math.max(0,Math.min(1-a.w,a.x+dx)); crop.y=Math.max(0,Math.min(1-a.h,a.y+dy));
+      } else {
+        let left=a.x, top=a.y, right=a.x+a.w, bottom=a.y+a.h;
+        if(cropPointer.mode.includes('w')) left=Math.max(0,Math.min(right-min,left+dx));
+        if(cropPointer.mode.includes('e')) right=Math.min(1,Math.max(left+min,right+dx));
+        if(cropPointer.mode.includes('n')) top=Math.max(0,Math.min(bottom-min,top+dy));
+        if(cropPointer.mode.includes('s')) bottom=Math.min(1,Math.max(top+min,bottom+dy));
+        crop={x:left,y:top,w:right-left,h:bottom-top};
+      }
+      renderCropBox();
+    };
+    const end = e => { if(cropPointer && cropPointer.id===e.pointerId) cropPointer=null; };
+    frame.addEventListener('pointermove',move); frame.addEventListener('pointerup',end); frame.addEventListener('pointercancel',end);
+  }
+  function capturePhoto() {
+    const video = $('video'), frame = $('videoBox');
+    if(!stream || !video.videoWidth){showMessage('Camera is not ready yet.', 'error');return;}
+    const rect=frame.getBoundingClientRect(), vw=video.videoWidth, vh=video.videoHeight;
+    // Map the visible crop rectangle through object-fit:cover into source-camera pixels.
+    const scale=Math.max(rect.width/vw,rect.height/vh);
+    const renderedW=vw*scale, renderedH=vh*scale;
+    const offsetX=(rect.width-renderedW)/2, offsetY=(rect.height-renderedH)/2;
+    let sx=(crop.x*rect.width-offsetX)/scale;
+    let sy=(crop.y*rect.height-offsetY)/scale;
+    let sw=(crop.w*rect.width)/scale, sh=(crop.h*rect.height)/scale;
+    sx=Math.max(0,Math.min(vw-1,sx)); sy=Math.max(0,Math.min(vh-1,sy));
+    sw=Math.max(1,Math.min(vw-sx,sw)); sh=Math.max(1,Math.min(vh-sy,sh));
+    // The front-camera preview is mirrored; mirror the source crop to match what the operator sees.
+    if(mirrorPreview) sx=vw-(sx+sw);
+    const canvas=$('canvas'), ctx=canvas.getContext('2d');
+    ctx.clearRect(0,0,600,750);
+    if(mirrorPreview){ctx.save();ctx.translate(600,0);ctx.scale(-1,1);ctx.drawImage(video,sx,sy,sw,sh,0,0,600,750);ctx.restore();}
+    else {ctx.drawImage(video,sx,sy,sw,sh,0,0,600,750);}
+    captured=true;$('save').disabled=false;$('retake').disabled=false;
+    showMessage('Selected crop captured. Review it before saving.', 'ok');
+  }
+  function savePhoto() {
+    if(!captured || !selectedStudent || uploadPending)return;
+    let cfg;
+    try { cfg = apiConfig(); } catch (e) { showMessage(e.message,'error'); return; }
+    $('save').disabled=true; uploadPending=true;
+    showMessage('Uploading photograph to Google Drive… Please wait.','ok');
+    $('uploadForm').action = cfg.url;
+    $('postToken').value = cfg.token;
+    $('postStudentId').value = selectedStudent.id;
+    $('postDataUrl').value = $('canvas').toDataURL('image/png');
+    $('uploadForm').submit();
+    // The form is posted cross-origin in a hidden iframe. Verify completion via JSONP,
+    // avoiding browser CORS restrictions on reading the iframe response.
+    clearTimeout(uploadVerifyTimer);
+    uploadVerifyTimer = setTimeout(verifyPhotoSaved, 1800);
+  }
+  async function verifyPhotoSaved(attempt=1) {
+    if (!uploadPending || !selectedStudent) return;
+    try {
+      const data = await apiGet({action:'list',page:1,pageSize:100,search:selectedStudent.id,sortBy:'id',sortDir:'asc'});
+      const found = data.students.find(s => String(s.id) === String(selectedStudent.id));
+      if (found && found.hasPhoto) {
+        uploadPending=false;
+        showMessage(`Saved successfully as ${selectedStudent.id}.png (600 × 750 pixels, 300 DPI).`,'ok');
+        $('save').disabled=false;
+        loadStudents(currentPage);
+        return;
+      }
+    } catch (e) {
+      if (attempt >= 5) {
+        uploadPending=false; $('save').disabled=false;
+        showMessage('Could not confirm the upload. ' + e.message,'error'); return;
+      }
+    }
+    if (attempt >= 6) {
+      uploadPending=false; $('save').disabled=false;
+      showMessage('Upload was submitted, but the photo was not found in the sheet. Check Apps Script Executions and Drive permissions.','error');
+      return;
+    }
+    uploadVerifyTimer = setTimeout(() => verifyPhotoSaved(attempt+1), 1800);
+  }
+
+  setupCropInteraction();
+  $('uploadFrame').addEventListener('load', () => { if (uploadPending) { clearTimeout(uploadVerifyTimer); uploadVerifyTimer = setTimeout(verifyPhotoSaved, 700); } });
+  $('search').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>loadStudents(1),300);});
+  $('pageSize').addEventListener('change',()=>loadStudents(1));
+  $('refresh').addEventListener('click',()=>loadStudents(currentPage));
+  $('connect').addEventListener('click', async () => {
+    try { const r = await apiGet({action:'ping'}); sessionStorage.setItem('studentPhotoApiUrl',$('apiUrl').value.trim()); sessionStorage.setItem('studentPhotoApiToken',$('apiToken').value.trim()); $('count').textContent = r.message; loadStudents(1); }
+    catch(e) { alert('Connection failed: ' + e.message); }
+  });
+  $('capture').addEventListener('click',capturePhoto);
+  $('save').addEventListener('click',savePhoto);
+  $('retake').addEventListener('click',()=>{captured=false;$('save').disabled=true;$('retake').disabled=true;clearMessage();});
+  $('switchCamera').addEventListener('click', async () => {
+    if (!cameraDevices.length) { await startCamera(); return; }
+    const currentIndex = cameraDevices.findIndex(camera => camera.deviceId === $('cameraSelect').value);
+    const nextIndex = (currentIndex + 1) % cameraDevices.length;
+    $('cameraSelect').value = cameraDevices[nextIndex].deviceId;
+    selectedCameraId = $('cameraSelect').value;
+    try { await openSelectedCamera(); clearMessage(); }
+    catch (e) { showMessage('Could not switch camera: ' + (e.message || e), 'error'); }
+  });
+  $('cameraSelect').addEventListener('change', async () => {
+    selectedCameraId = $('cameraSelect').value;
+    try { await openSelectedCamera(); clearMessage(); }
+    catch (e) { showMessage('Could not open selected camera: ' + (e.message || e), 'error'); }
+  });
+  $('refreshCameras').addEventListener('click', refreshCameraList);
+  $('restartCamera').addEventListener('click', startCamera);
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+    navigator.mediaDevices.addEventListener('devicechange', () => {
+      if ($('overlay').classList.contains('show')) refreshCameraList();
+    });
+  }
+  $('closeModal').addEventListener('click',closeModal);
+  $('overlay').addEventListener('click',e=>{if(e.target===$('overlay'))closeModal();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape' && $('overlay').classList.contains('show'))closeModal();});
+  $('apiUrl').value = sessionStorage.getItem('studentPhotoApiUrl') || '';
+  $('apiToken').value = sessionStorage.getItem('studentPhotoApiToken') || '';
+  if ($('apiUrl').value && $('apiToken').value) loadStudents(1);
+  else $('studentRows').innerHTML = '<tr><td colspan="6">Enter your Apps Script Web App URL and private access token above, then click Connect.</td></tr>';
+</script>
+</body>
+</html>
