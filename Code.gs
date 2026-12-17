@@ -6,7 +6,7 @@
  */
 const APP = {
   SPREADSHEET_ID: '1mknPbCRu-uzwo8RQ7u4eiM1TG1jlMb_MUgMZNAa6XMQ',
-  SHEET_NAME: 'main-table',
+  SHEET_NAME: 'main_table',
   FOLDER_ID: '1u8IlCSPDKmiL8I9IXMIKFqEuSL2jMN8H',
   IMAGE_WIDTH: 600,
   IMAGE_HEIGHT: 750,
@@ -15,6 +15,7 @@ const APP = {
   TOKEN_PROPERTY: 'STUDENT_PHOTO_API_TOKEN',
   HEADERS: {
     id: ['id'],
+    m_usl: ['m_usl'],
     name: ['student name', 'name', 'student_name'],
     rollno: ['rollno', 'roll no', 'roll number', 'roll_no'],
     className: ['class', 'classname', 'class name'],
@@ -110,6 +111,7 @@ function getStudents_(page, pageSize, search, classFilter, sectionFilter, sortBy
     const photoFileId = photoFiles[id + '.png'] || '';
     return {
       id:id,
+      m_usl:String(row[idx.m_usl] || ''),
       name:String(row[idx.name] || ''),
       rollno:String(row[idx.rollno] || ''),
       className:String(row[idx.className] || ''),
@@ -127,10 +129,22 @@ function getStudents_(page, pageSize, search, classFilter, sectionFilter, sortBy
   const q = String(search || '').trim().toLowerCase();
   if (q) students = students.filter(s => [s.id,s.name,s.rollno,s.className,s.section].some(v => String(v).toLowerCase().includes(q)));
 
-  const allowedSort = ['id','name','rollno','className','section'];
+  const allowedSort = ['m_usl','id','name','rollno','className','section'];
   if (allowedSort.indexOf(sortBy) >= 0) {
     const direction = sortDir === 'desc' ? -1 : 1;
-    students.sort((a,b) => String(a[sortBy]).localeCompare(String(b[sortBy]), undefined, {numeric:true,sensitivity:'base'}) * direction);
+    students.sort((a,b) => {
+      const av = String(a[sortBy] == null ? '' : a[sortBy]).trim();
+      const bv = String(b[sortBy] == null ? '' : b[sortBy]).trim();
+      // Keep blank m_usl values at the end; compare numeric-looking values numerically.
+      if (sortBy === 'm_usl') {
+        if (!av && !bv) return 0;
+        if (!av) return 1;
+        if (!bv) return -1;
+        const an = Number(av), bn = Number(bv);
+        if (Number.isFinite(an) && Number.isFinite(bn)) return (an - bn) * direction;
+      }
+      return av.localeCompare(bv, undefined, {numeric:true,sensitivity:'base'}) * direction;
+    });
   }
 
   const size = Math.min(Math.max(parseInt(pageSize,10) || APP.PAGE_SIZE,1),100);
@@ -207,7 +221,7 @@ function getPhotoFolder_() {
 function getColumnIndexes_(headerRow, ensurePhoto) {
   const headers = headerRow.map(h => String(h).trim().toLowerCase());
   const idx = {};
-  ['id','name','rollno','className','section'].forEach(key => {
+  ['id','m_usl','name','rollno','className','section'].forEach(key => {
     idx[key] = findHeader_(headers, APP.HEADERS[key]);
     if (idx[key] < 0) throw new Error('Missing required column for "' + key + '". Found headers: ' + headerRow.join(', '));
   });
