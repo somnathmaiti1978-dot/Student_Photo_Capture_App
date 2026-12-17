@@ -25,7 +25,7 @@
     .modal-body{padding:18px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(250px,.7fr);gap:20px}
     .video-box{background:#101820;border-radius:12px;overflow:hidden;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;position:relative}
     video{width:100%;height:100%;object-fit:cover;transform:none}video.mirrored{transform:scaleX(-1)}
-    .crop-box{position:absolute;left:20%;top:12%;width:60%;height:76%;border:2px solid #fff;box-shadow:0 0 0 9999px #0007;cursor:move;touch-action:none;min-width:35px;min-height:35px}
+    .crop-box{position:absolute;left:26%;top:10%;width:48%;height:80%;border:2px solid #fff;box-shadow:0 0 0 9999px #0007;cursor:move;touch-action:none;min-width:24px;min-height:30px}
     .crop-box:after{content:"CROP AREA";position:absolute;left:50%;top:-25px;transform:translateX(-50%);font-size:10px;letter-spacing:.08em;color:#fff;background:#0009;padding:3px 6px;border-radius:4px;white-space:nowrap}
     .crop-handle{position:absolute;width:16px;height:16px;background:#fff;border:2px solid var(--blue);border-radius:3px;touch-action:none}
     .crop-handle.nw{left:-8px;top:-8px;cursor:nwse-resize}.crop-handle.ne{right:-8px;top:-8px;cursor:nesw-resize}
@@ -83,7 +83,7 @@
             <span class="crop-handle sw" data-handle="sw"></span><span class="crop-handle se" data-handle="se"></span>
           </div>
         </div>
-        <div class="crop-help">Drag inside the rectangle to move it. Drag any corner handle to resize the crop area.</div>
+        <div class="crop-help">Drag inside the rectangle to move it. Drag any corner handle to resize it; the crop area always stays at 4:5.</div>
         <div class="controls">
           <button class="primary" id="capture">Capture Photo</button>
           <button class="secondary" id="switchCamera">Switch Camera</button>
@@ -119,7 +119,8 @@
   // Desktop webcams usually work best mirrored for natural operator positioning.
   // Set this to false if you prefer the unmirrored camera view.
   const mirrorPreview = true;
-  let crop = {x:0.20, y:0.12, w:0.60, h:0.76};
+  let crop = {x:0.26, y:0.10, w:0.48, h:0.80};
+  const CROP_ASPECT = 4 / 5; // Width : height of the visible crop area
   let cropPointer = null;
   let uploadPending = false;
   let uploadVerifyTimer = null;
@@ -244,7 +245,7 @@
     $('studentLine').textContent = `${student.name} · ID ${student.id}`;
     $('studentInfo').innerHTML = `<b>${escapeHtml(student.name)}</b><br>ID: ${escapeHtml(student.id)}<br>Roll No.: ${escapeHtml(student.rollno)}<br>Class: ${escapeHtml(student.className)} · Section: ${escapeHtml(student.section)}`;
     $('canvas').getContext('2d').clearRect(0,0,600,750);
-    crop = {x:0.20, y:0.12, w:0.60, h:0.76}; renderCropBox();
+    resetCropArea(); renderCropBox();
     $('save').disabled = $('retake').disabled = true;
     $('overlay').classList.add('show');
     await startCamera();
@@ -370,6 +371,18 @@
     $('video').srcObject = null;
   }
   function closeModal(){stopCamera();$('overlay').classList.remove('show');selectedStudent=null;}
+  function cropWidthHeightRatio(frameRect) {
+    // crop.w and crop.h are fractions of the video frame; convert the
+    // requested physical 4:5 ratio into those normalized coordinates.
+    return CROP_ASPECT * frameRect.height / frameRect.width;
+  }
+  function resetCropArea() {
+    const r = $('videoBox').getBoundingClientRect();
+    if (!r.width || !r.height) { crop = {x:0.26,y:0.10,w:0.48,h:0.80}; return; }
+    const h = 0.80;
+    const w = cropWidthHeightRatio(r) * h;
+    crop = {x:(1-w)/2, y:(1-h)/2, w, h};
+  }
   function renderCropBox() {
     const box = $('cropBox');
     if (!box) return;
@@ -391,17 +404,32 @@
     }));
     const move = e => {
       if (!cropPointer || cropPointer.id !== e.pointerId) return;
-      const r = frame.getBoundingClientRect(), dx=(e.clientX-cropPointer.startX)/r.width, dy=(e.clientY-cropPointer.startY)/r.height;
-      const a=cropPointer.initial, min=0.06;
+      const r = frame.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const dx=e.clientX-cropPointer.startX, dy=e.clientY-cropPointer.startY;
+      const a=cropPointer.initial;
       if(cropPointer.mode==='move'){
-        crop.x=Math.max(0,Math.min(1-a.w,a.x+dx)); crop.y=Math.max(0,Math.min(1-a.h,a.y+dy));
+        crop.x=Math.max(0,Math.min(1-a.w,a.x+dx/r.width));
+        crop.y=Math.max(0,Math.min(1-a.h,a.y+dy/r.height));
       } else {
-        let left=a.x, top=a.y, right=a.x+a.w, bottom=a.y+a.h;
-        if(cropPointer.mode.includes('w')) left=Math.max(0,Math.min(right-min,left+dx));
-        if(cropPointer.mode.includes('e')) right=Math.min(1,Math.max(left+min,right+dx));
-        if(cropPointer.mode.includes('n')) top=Math.max(0,Math.min(bottom-min,top+dy));
-        if(cropPointer.mode.includes('s')) bottom=Math.min(1,Math.max(top+min,bottom+dy));
-        crop={x:left,y:top,w:right-left,h:bottom-top};
+        // Keep the opposite corner fixed. Resize in screen pixels and derive
+        // both dimensions from one scale so the crop cannot leave 4:5 ratio.
+        const sx = cropPointer.mode.includes('e') ? 1 : -1;
+        const sy = cropPointer.mode.includes('s') ? 1 : -1;
+        const anchorX = (sx > 0 ? a.x : a.x+a.w) * r.width;
+        const anchorY = (sy > 0 ? a.y : a.y+a.h) * r.height;
+        const proposedW = Math.max(0, a.w*r.width + sx*dx);
+        const proposedH = Math.max(0, a.h*r.height + sy*dy);
+        let scale = Math.max(proposedW/4, proposedH/5);
+        const maxW = sx > 0 ? r.width-anchorX : anchorX;
+        const maxH = sy > 0 ? r.height-anchorY : anchorY;
+        const maxScale = Math.max(0, Math.min(maxW/4, maxH/5));
+        const minScale = Math.min(9, maxScale);
+        scale = Math.max(minScale, Math.min(maxScale, scale));
+        const widthPx = 4*scale, heightPx = 5*scale;
+        const leftPx = sx > 0 ? anchorX : anchorX-widthPx;
+        const topPx = sy > 0 ? anchorY : anchorY-heightPx;
+        crop = {x:leftPx/r.width, y:topPx/r.height, w:widthPx/r.width, h:heightPx/r.height};
       }
       renderCropBox();
     };
